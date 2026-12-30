@@ -1,0 +1,122 @@
+{{- if .Values.storage.internal.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "ratey.storage.fullname" . }}
+  labels:
+    {{- include "ratey.labels" . | nindent 4 }}
+    app.kubernetes.io/component: storage
+spec:
+  type: ClusterIP
+  ports:
+    - name: s3
+      port: {{ .Values.storage.internal.port }}
+      targetPort: s3
+  selector:
+    {{- include "ratey.selectorLabels" (dict "root" . "component" "storage") | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "ratey.storage.fullname" . }}
+  labels:
+    {{- include "ratey.labels" . | nindent 4 }}
+    app.kubernetes.io/component: storage
+spec:
+  serviceName: {{ include "ratey.storage.fullname" . }}
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "ratey.selectorLabels" (dict "root" . "component" "storage") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "ratey.selectorLabels" (dict "root" . "component" "storage") | nindent 8 }}
+    spec:
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      # RustFS runs as uid/gid 10001
+      securityContext:
+        fsGroup: 10001
+        runAsUser: 10001
+        runAsGroup: 10001
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: rustfs
+          image: {{ .Values.storage.internal.image.repository }}:{{ .Values.storage.internal.image.tag }}
+          imagePullPolicy: {{ .Values.storage.internal.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          args: ["/data"]
+          ports:
+            - name: s3
+              containerPort: {{ .Values.storage.internal.port }}
+          env:
+            - name: RUSTFS_ADDRESS
+              value: ":{{ .Values.storage.internal.port }}"
+            - name: RUSTFS_CONSOLE_ENABLE
+              value: "false"
+            - name: RUSTFS_OBS_LOGGER_LEVEL
+              value: error
+            - name: RUSTFS_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "ratey.secretName" . }}
+                  key: storageAccessKey
+            - name: RUSTFS_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "ratey.secretName" . }}
+                  key: storageSecretKey
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: logs
+              mountPath: /logs
+          readinessProbe:
+            tcpSocket:
+              port: s3
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: s3
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.storage.internal.resources | nindent 12 }}
+      {{- with .Values.storage.internal.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.storage.internal.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      volumes:
+        - name: logs
+          emptyDir: {}
+        {{- if not .Values.storage.internal.persistence.enabled }}
+        - name: data
+          emptyDir: {}
+        {{- end }}
+  {{- if .Values.storage.internal.persistence.enabled }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- with .Values.storage.internal.persistence.storageClass }}
+        storageClassName: {{ . | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.storage.internal.persistence.size }}
+  {{- end }}
+{{- end }}

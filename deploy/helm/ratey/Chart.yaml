@@ -1,0 +1,11 @@
+apiVersion: v2
+name: ratey
+description: Ratey 2.0 – personal rating app (Next.js frontend, NestJS API, PostgreSQL, S3-compatible image storage)
+type: application
+version: 0.1.0
+appVersion: "2.0.0"
+keywords: [ratey, rating, nextjs, nestjs, postgresql]
+sources:
+  - https://github.com/SibrenEeckhout/Ratey
+maintainers:
+  - name: Sibren Eeckhout

@@ -87,6 +87,21 @@ Images never go through Postgres or the API body:
 
 Locally the backend creates the bucket with a public-read policy on startup. In production point `STORAGE_*` at Cloudflare R2 / AWS S3 and `STORAGE_PUBLIC_URL` at the CDN domain.
 
+## Docker & Kubernetes
+
+```bash
+# Images (build from the repo root)
+docker build -f backend/Dockerfile  -t ratey-backend .
+docker build -f frontend/Dockerfile -t ratey-frontend \
+  --build-arg NEXT_PUBLIC_STORAGE_PUBLIC_URL=https://ratey.example.com/ratey-images .
+
+# Full stack locally with the production images
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build
+```
+
+A Helm chart lives in [`deploy/helm/ratey`](./deploy/helm/ratey/README.md); images are
+published to GHCR by GitHub Actions on every push to `main`.
+
 ## Environment variables
 
 See [`.env.example`](./.env.example). Never prefix secrets with `NEXT_PUBLIC_`.

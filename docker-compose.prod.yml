@@ -1,0 +1,49 @@
+# Runs the production images next to the dev Postgres/RustFS from docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build
+# Frontend: http://localhost:8080  (API proxied at /api/v1)
+services:
+  migrate:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    image: ratey-backend:local
+    working_dir: /app/db
+    command: ["npx", "prisma", "migrate", "deploy"]
+    environment:
+      DATABASE_URL: postgresql://ratey:password@postgres:5432/ratey
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  backend:
+    image: ratey-backend:local
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      DATABASE_URL: postgresql://ratey:password@postgres:5432/ratey
+      JWT_SECRET: local-compose-secret-change-me-0123456789abcdef
+      JWT_EXPIRES_IN: 1h
+      FRONTEND_URL: http://localhost:8080
+      STORAGE_ENDPOINT: http://storage:9000
+      STORAGE_PRESIGN_ENDPOINT: http://localhost:9000
+      STORAGE_PUBLIC_URL: http://localhost:9000/ratey-images
+      STORAGE_BUCKET: ratey-images
+      STORAGE_ACCESS_KEY: ratey
+      STORAGE_SECRET_KEY: ratey-secret
+      STORAGE_FORCE_PATH_STYLE: "true"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    ports:
+      - "3001:3001"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        NEXT_PUBLIC_STORAGE_PUBLIC_URL: http://localhost:9000/ratey-images
+    image: ratey-frontend:local
+    environment:
+      API_INTERNAL_URL: http://backend:3001
+    depends_on:
+      - backend
+    ports:
+      - "8080:3000"

@@ -1,0 +1,53 @@
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "ratey.fullname" . }}
+  labels:
+    {{- include "ratey.labels" . | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- if .Values.ingress.tls.enabled }}
+  tls:
+    - hosts:
+        - {{ .Values.ingress.host | quote }}
+      {{- with .Values.ingress.tls.secretName }}
+      secretName: {{ . }}
+      {{- end }}
+  {{- end }}
+  rules:
+    - host: {{ .Values.ingress.host | quote }}
+      http:
+        paths:
+          # API: same origin as the frontend so the HttpOnly cookie stays first-party.
+          - path: /api/
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "ratey.backend.fullname" . }}
+                port:
+                  name: http
+          {{- if .Values.storage.internal.enabled }}
+          # Bundled object storage: public image reads and presigned uploads.
+          - path: /{{ .Values.storage.bucket }}/
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "ratey.storage.fullname" . }}
+                port:
+                  name: s3
+          {{- end }}
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "ratey.frontend.fullname" . }}
+                port:
+                  name: http
+{{- end }}

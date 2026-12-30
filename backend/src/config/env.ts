@@ -16,6 +16,8 @@ export const envSchema = z.object({
   FRONTEND_URL: z.string().url(),
 
   STORAGE_ENDPOINT: z.string().url(),
+  /** Browser-reachable S3 endpoint used for presigned URLs; defaults to STORAGE_ENDPOINT. */
+  STORAGE_PRESIGN_ENDPOINT: z.string().url().optional(),
   STORAGE_REGION: z.string().default('us-east-1'),
   STORAGE_BUCKET: z.string().min(1),
   STORAGE_ACCESS_KEY: z.string().min(1),

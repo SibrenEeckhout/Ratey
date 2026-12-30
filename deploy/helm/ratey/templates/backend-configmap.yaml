@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "ratey.backend.fullname" . }}
+  labels:
+    {{- include "ratey.labels" . | nindent 4 }}
+    app.kubernetes.io/component: backend
+data:
+  NODE_ENV: production
+  PORT: {{ .Values.backend.port | quote }}
+  FRONTEND_URL: {{ include "ratey.publicOrigin" . | quote }}
+  JWT_EXPIRES_IN: {{ .Values.backend.jwtExpiresIn | quote }}
+  COOKIE_NAME: {{ .Values.backend.cookieName | quote }}
+  MAX_UPLOAD_BYTES: {{ .Values.backend.maxUploadBytes | int64 | quote }}
+  STORAGE_ENDPOINT: {{ include "ratey.storage.endpoint" . | quote }}
+  STORAGE_PRESIGN_ENDPOINT: {{ include "ratey.storage.presignEndpoint" . | quote }}
+  STORAGE_PUBLIC_URL: {{ include "ratey.storage.publicUrl" . | quote }}
+  STORAGE_BUCKET: {{ .Values.storage.bucket | quote }}
+  STORAGE_REGION: {{ .Values.storage.region | quote }}
+  STORAGE_FORCE_PATH_STYLE: {{ .Values.storage.forcePathStyle | quote }}

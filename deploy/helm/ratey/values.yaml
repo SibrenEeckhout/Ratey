@@ -1,0 +1,163 @@
+# Default values for ratey.
+
+nameOverride: ""
+fullnameOverride: ""
+
+global:
+  imagePullSecrets: []
+
+# ---------------------------------------------------------------------------
+# Public entry point
+# ---------------------------------------------------------------------------
+ingress:
+  enabled: true
+  className: nginx
+  host: ratey.example.com
+  # Set to true when the host is served over HTTPS (cookies become Secure, URLs use https://).
+  tls:
+    enabled: true
+    # Name of an existing TLS secret, or leave empty when cert-manager creates it.
+    secretName: ratey-tls
+  annotations:
+    # Direct-to-storage uploads go through the ingress; allow the configured upload size.
+    nginx.ingress.kubernetes.io/proxy-body-size: 6m
+    # cert-manager.io/cluster-issuer: letsencrypt-prod
+
+# ---------------------------------------------------------------------------
+# Application secrets. Either fill these in (a Secret is rendered) or point
+# existingSecret at a Secret containing the listed keys.
+# ---------------------------------------------------------------------------
+secrets:
+  existingSecret: ""
+  # Keys used when existingSecret is empty:
+  jwtSecret: ""            # required, >= 32 chars. Generate: openssl rand -base64 48
+  postgresPassword: ""     # required when postgresql.enabled; random if empty
+  storageAccessKey: ""     # required; random if empty and storage.internal.enabled
+  storageSecretKey: ""     # required; random if empty and storage.internal.enabled
+  # When using an external database instead of the bundled PostgreSQL:
+  databaseUrl: ""          # e.g. postgresql://user:pass@host:5432/ratey?sslmode=require
+
+# ---------------------------------------------------------------------------
+# Backend (NestJS API)
+# ---------------------------------------------------------------------------
+backend:
+  image:
+    repository: ghcr.io/sibreneeckhout/ratey-backend
+    tag: ""            # defaults to .Chart.appVersion
+    pullPolicy: IfNotPresent
+  replicaCount: 1
+  port: 3001
+  jwtExpiresIn: 1h
+  cookieName: ratey_token
+  maxUploadBytes: 5242880
+  # Run `prisma migrate deploy` in an init container before each pod starts.
+  runMigrations: true
+  extraEnv: []
+  resources:
+    requests: { cpu: 100m, memory: 192Mi }
+    limits: { memory: 512Mi }
+  podAnnotations: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 4
+    targetCPUUtilizationPercentage: 75
+
+# ---------------------------------------------------------------------------
+# Frontend (Next.js). NOTE: NEXT_PUBLIC_STORAGE_PUBLIC_URL is baked into the
+# image at build time and must match storage.publicUrl (see README).
+# ---------------------------------------------------------------------------
+frontend:
+  image:
+    repository: ghcr.io/sibreneeckhout/ratey-frontend
+    tag: ""
+    pullPolicy: IfNotPresent
+  replicaCount: 1
+  port: 3000
+  extraEnv: []
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 384Mi }
+  podAnnotations: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 4
+    targetCPUUtilizationPercentage: 75
+
+# ---------------------------------------------------------------------------
+# PostgreSQL. Bundled single-node StatefulSet, or disable and set
+# secrets.databaseUrl for a managed database.
+# ---------------------------------------------------------------------------
+postgresql:
+  enabled: true
+  image:
+    repository: postgres
+    tag: "17"
+    pullPolicy: IfNotPresent
+  username: ratey
+  database: ratey
+  persistence:
+    enabled: true
+    size: 5Gi
+    storageClass: ""
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 1Gi }
+  nodeSelector: {}
+  tolerations: []
+
+# ---------------------------------------------------------------------------
+# Image storage (S3-compatible). Either the bundled RustFS or an external
+# provider such as Cloudflare R2 / AWS S3.
+# ---------------------------------------------------------------------------
+storage:
+  bucket: ratey-images
+  region: us-east-1
+  forcePathStyle: true
+  # Browser-facing base URL for objects. For the bundled RustFS this is served
+  # through the ingress at /<bucket>; leave empty to derive it from ingress.host.
+  publicUrl: ""
+  # Browser-facing S3 endpoint used to sign upload URLs. Leave empty to derive
+  # it from ingress.host for the bundled RustFS.
+  presignEndpoint: ""
+  external:
+    # Used when internal.enabled is false
+    endpoint: ""        # e.g. https://<account>.r2.cloudflarestorage.com
+  internal:
+    enabled: true
+    image:
+      repository: rustfs/rustfs
+      tag: latest
+      pullPolicy: IfNotPresent
+    port: 9000
+    persistence:
+      enabled: true
+      size: 20Gi
+      storageClass: ""
+    resources:
+      requests: { cpu: 50m, memory: 256Mi }
+      limits: { memory: 1Gi }
+    nodeSelector: {}
+    tolerations: []
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: false
+  capabilities:
+    drop: [ALL]

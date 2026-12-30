@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+**/.next
+**/coverage
+**/playwright-report
+**/test-results
+db/generated
+.env
+.env.*
+!.env.example
+frontend/.env.local
+backend/.env
+.git
+deploy
+*.md

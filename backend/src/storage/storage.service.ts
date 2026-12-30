@@ -33,6 +33,8 @@ export type UploadScope = 'categories' | 'items';
 export class StorageService implements OnModuleInit {
   private readonly logger = new Logger(StorageService.name);
   private readonly client: S3Client;
+  /** Signs browser-facing URLs; points at the public endpoint when it differs from the internal one. */
+  private readonly presignClient: S3Client;
   private readonly bucket: string;
   private readonly publicUrl: string;
   readonly maxUploadBytes: number;
@@ -41,18 +43,23 @@ export class StorageService implements OnModuleInit {
     this.bucket = config.get('STORAGE_BUCKET');
     this.publicUrl = config.get('STORAGE_PUBLIC_URL').replace(/\/+$/, '');
     this.maxUploadBytes = config.get('MAX_UPLOAD_BYTES');
-    this.client = new S3Client({
-      endpoint: config.get('STORAGE_ENDPOINT'),
-      region: config.get('STORAGE_REGION'),
-      forcePathStyle: config.get('STORAGE_FORCE_PATH_STYLE'),
-      // Presigned URLs must not require checksum headers the browser won't send.
-      requestChecksumCalculation: 'WHEN_REQUIRED',
-      responseChecksumValidation: 'WHEN_REQUIRED',
-      credentials: {
-        accessKeyId: config.get('STORAGE_ACCESS_KEY'),
-        secretAccessKey: config.get('STORAGE_SECRET_KEY'),
-      },
-    });
+    const makeClient = (endpoint: string) =>
+      new S3Client({
+        endpoint,
+        region: config.get('STORAGE_REGION'),
+        forcePathStyle: config.get('STORAGE_FORCE_PATH_STYLE'),
+        // Presigned URLs must not require checksum headers the browser won't send.
+        requestChecksumCalculation: 'WHEN_REQUIRED',
+        responseChecksumValidation: 'WHEN_REQUIRED',
+        credentials: {
+          accessKeyId: config.get('STORAGE_ACCESS_KEY'),
+          secretAccessKey: config.get('STORAGE_SECRET_KEY'),
+        },
+      });
+    const internal = config.get('STORAGE_ENDPOINT');
+    const presign = config.get('STORAGE_PRESIGN_ENDPOINT') ?? internal;
+    this.client = makeClient(internal);
+    this.presignClient = presign === internal ? this.client : makeClient(presign);
   }
 
   async onModuleInit() {
@@ -144,7 +151,7 @@ export class StorageService implements OnModuleInit {
       // Keys are unique per upload, so objects can be cached forever.
       CacheControl: 'public, max-age=31536000, immutable',
     });
-    const url = await getSignedUrl(this.client, command, { expiresIn: 300 });
+    const url = await getSignedUrl(this.presignClient, command, { expiresIn: 300 });
     return { url, key, expiresIn: 300 };
   }
 
