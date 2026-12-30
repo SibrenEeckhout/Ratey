@@ -62,7 +62,11 @@ app.kubernetes.io/component: {{ .component }}
 
 {{/* Scheme + host users reach the app on */}}
 {{- define "ratey.publicOrigin" -}}
+{{- if .Values.publicUrl }}
+{{- .Values.publicUrl | trimSuffix "/" }}
+{{- else }}
 {{- printf "%s://%s" (ternary "https" "http" .Values.ingress.tls.enabled) .Values.ingress.host }}
+{{- end }}
 {{- end }}
 
 {{/* Internal S3 endpoint the API talks to */}}
@@ -78,8 +82,10 @@ app.kubernetes.io/component: {{ .component }}
 {{- define "ratey.storage.presignEndpoint" -}}
 {{- if .Values.storage.presignEndpoint }}
 {{- .Values.storage.presignEndpoint }}
-{{- else if .Values.storage.internal.enabled }}
+{{- else if and .Values.storage.internal.enabled .Values.ingress.enabled }}
 {{- include "ratey.publicOrigin" . }}
+{{- else if .Values.storage.internal.enabled }}
+{{- fail "storage.presignEndpoint is required for bundled storage without an ingress (e.g. http://<node-ip>:<storage nodePort>)" }}
 {{- else }}
 {{- include "ratey.storage.endpoint" . }}
 {{- end }}
@@ -89,8 +95,10 @@ app.kubernetes.io/component: {{ .component }}
 {{- define "ratey.storage.publicUrl" -}}
 {{- if .Values.storage.publicUrl }}
 {{- .Values.storage.publicUrl }}
-{{- else if .Values.storage.internal.enabled }}
+{{- else if and .Values.storage.internal.enabled .Values.ingress.enabled }}
 {{- printf "%s/%s" (include "ratey.publicOrigin" .) .Values.storage.bucket }}
+{{- else if .Values.storage.internal.enabled }}
+{{- printf "%s/%s" (include "ratey.storage.presignEndpoint" . | trimSuffix "/") .Values.storage.bucket }}
 {{- else }}
 {{- fail "storage.publicUrl is required when using external storage" }}
 {{- end }}

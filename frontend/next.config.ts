@@ -9,8 +9,10 @@ const nextConfig: NextConfig = {
   agentRules: false,
   output: "standalone",
   images: {
-    // Local object storage lives on localhost; never enable this in production.
-    dangerouslyAllowLocalIP: process.env.NODE_ENV === "development",
+    // Needed when object storage lives on localhost (dev) or a LAN IP (home cluster).
+    // Only enable NEXT_IMAGE_ALLOW_LOCAL_IP for deployments that are not reachable from the internet.
+    dangerouslyAllowLocalIP:
+      process.env.NODE_ENV === "development" || process.env.NEXT_IMAGE_ALLOW_LOCAL_IP === "true",
     remotePatterns: storageHost
       ? [
           {

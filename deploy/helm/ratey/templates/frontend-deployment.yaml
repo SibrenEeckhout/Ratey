@@ -83,10 +83,13 @@ metadata:
     {{- include "ratey.labels" . | nindent 4 }}
     app.kubernetes.io/component: frontend
 spec:
-  type: ClusterIP
+  type: {{ .Values.frontend.service.type }}
   ports:
     - name: http
       port: {{ .Values.frontend.port }}
       targetPort: http
+      {{- if and (eq .Values.frontend.service.type "NodePort") .Values.frontend.service.nodePort }}
+      nodePort: {{ .Values.frontend.service.nodePort }}
+      {{- end }}
   selector:
     {{- include "ratey.selectorLabels" (dict "root" . "component" "frontend") | nindent 4 }}

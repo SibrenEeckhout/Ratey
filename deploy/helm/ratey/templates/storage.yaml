@@ -7,11 +7,14 @@ metadata:
     {{- include "ratey.labels" . | nindent 4 }}
     app.kubernetes.io/component: storage
 spec:
-  type: ClusterIP
+  type: {{ .Values.storage.internal.service.type }}
   ports:
     - name: s3
       port: {{ .Values.storage.internal.port }}
       targetPort: s3
+      {{- if and (eq .Values.storage.internal.service.type "NodePort") .Values.storage.internal.service.nodePort }}
+      nodePort: {{ .Values.storage.internal.service.nodePort }}
+      {{- end }}
   selector:
     {{- include "ratey.selectorLabels" (dict "root" . "component" "storage") | nindent 4 }}
 ---

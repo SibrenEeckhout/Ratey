@@ -15,6 +15,8 @@ env:
   # Baked into the frontend bundle; must equal the chart's storage public URL.
   # Set repository variable STORAGE_PUBLIC_URL (Settings → Secrets and variables → Actions → Variables).
   NEXT_PUBLIC_STORAGE_PUBLIC_URL: ${{ vars.STORAGE_PUBLIC_URL }}
+  # "true" for LAN-only clusters where storage is on a private IP (repository variable)
+  NEXT_IMAGE_ALLOW_LOCAL_IP: ${{ vars.NEXT_IMAGE_ALLOW_LOCAL_IP || 'false' }}
 
 jobs:
   build:
@@ -52,5 +54,20 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
             NEXT_PUBLIC_STORAGE_PUBLIC_URL=${{ env.NEXT_PUBLIC_STORAGE_PUBLIC_URL }}
+            NEXT_IMAGE_ALLOW_LOCAL_IP=${{ env.NEXT_IMAGE_ALLOW_LOCAL_IP }}
           cache-from: type=gha,scope=${{ matrix.component }}
           cache-to: type=gha,mode=max,scope=${{ matrix.component }}
+
+  chart:
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ${{ env.REGISTRY }} -u ${{ github.actor }} --password-stdin
+      - name: Package and push chart
+        run: |
+          helm lint deploy/helm/ratey
+          helm package deploy/helm/ratey -d /tmp/chart
+          helm push /tmp/chart/ratey-*.tgz oci://${{ env.REGISTRY }}/${{ github.repository_owner }}/charts

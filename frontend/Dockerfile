@@ -16,8 +16,11 @@ FROM deps AS build
 # NEXT_PUBLIC_* values are inlined at build time.
 ARG NEXT_PUBLIC_API_URL=/api/v1
 ARG NEXT_PUBLIC_STORAGE_PUBLIC_URL
+# "true" allows next/image to fetch from private IPs (LAN-only deployments)
+ARG NEXT_IMAGE_ALLOW_LOCAL_IP=false
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
     NEXT_PUBLIC_STORAGE_PUBLIC_URL=$NEXT_PUBLIC_STORAGE_PUBLIC_URL \
+    NEXT_IMAGE_ALLOW_LOCAL_IP=$NEXT_IMAGE_ALLOW_LOCAL_IP \
     NODE_ENV=production
 COPY frontend ./frontend
 RUN npm run build -w frontend

@@ -9,6 +9,11 @@ global:
 # ---------------------------------------------------------------------------
 # Public entry point
 # ---------------------------------------------------------------------------
+# Origin users open the app on (scheme + host[:port]). Leave empty to derive it
+# from ingress.host / ingress.tls. Set explicitly when exposing via NodePort,
+# e.g. http://192.168.0.201:30084
+publicUrl: ""
+
 ingress:
   enabled: true
   className: nginx
@@ -77,6 +82,9 @@ frontend:
     pullPolicy: IfNotPresent
   replicaCount: 1
   port: 3000
+  service:
+    type: ClusterIP   # NodePort when there is no ingress; /api is then proxied by the frontend pod
+    nodePort: null
   extraEnv: []
   resources:
     requests: { cpu: 50m, memory: 128Mi }
@@ -137,6 +145,9 @@ storage:
       tag: latest
       pullPolicy: IfNotPresent
     port: 9000
+    service:
+      type: ClusterIP   # NodePort when there is no ingress (browsers must reach the bucket)
+      nodePort: null
     persistence:
       enabled: true
       size: 20Gi

@@ -5,8 +5,8 @@ Ratey {{ .Chart.AppVersion }} has been deployed as release "{{ .Release.Name }}"
   Open:  {{ include "ratey.publicOrigin" . }}
 {{- else }}
 
-  No ingress is enabled. Port-forward the frontend to try it out:
-    kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "ratey.frontend.fullname" . }} 3000:{{ .Values.frontend.port }}
+  Open:  {{ include "ratey.publicOrigin" . }}
+  (no ingress; the frontend proxies /api to the backend itself)
 {{- end }}
 
 Images:
