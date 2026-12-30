@@ -6,6 +6,7 @@ import {
   DeleteObjectsCommand,
   HeadBucketCommand,
   HeadObjectCommand,
+  PutBucketCorsCommand,
   PutBucketPolicyCommand,
   PutObjectCommand,
   S3Client,
@@ -65,14 +66,45 @@ export class StorageService implements OnModuleInit {
     }
   }
 
-  /** Creates the bucket with a public-read policy if it does not exist yet (local dev convenience). */
+  /**
+   * Creates the bucket with a public-read policy if it does not exist yet (local dev convenience)
+   * and makes sure browsers may PUT directly to it from the frontend origin.
+   */
   private async ensureBucket() {
+    let exists = true;
     try {
       await this.client.send(new HeadBucketCommand({ Bucket: this.bucket }));
-      return;
     } catch {
-      // fall through and create
+      exists = false;
     }
+    if (!exists) await this.createBucket();
+    await this.applyCors();
+  }
+
+  private async applyCors() {
+    try {
+      await this.client.send(
+        new PutBucketCorsCommand({
+          Bucket: this.bucket,
+          CORSConfiguration: {
+            CORSRules: [
+              {
+                AllowedOrigins: [this.config.get('FRONTEND_URL')],
+                AllowedMethods: ['PUT', 'GET', 'HEAD'],
+                AllowedHeaders: ['*'],
+                ExposeHeaders: ['ETag'],
+                MaxAgeSeconds: 3600,
+              },
+            ],
+          },
+        }),
+      );
+    } catch (err) {
+      this.logger.warn(`Could not set bucket CORS (${(err as Error).message}); configure it manually.`);
+    }
+  }
+
+  private async createBucket() {
     await this.client.send(new CreateBucketCommand({ Bucket: this.bucket }));
     await this.client.send(
       new PutBucketPolicyCommand({

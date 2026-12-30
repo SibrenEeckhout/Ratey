@@ -55,6 +55,13 @@ async function request<T>(method: Method, path: string, opts: RequestOptions = {
     } catch {
       // non-JSON error response
     }
+    // Session expired or revoked: send the user back to login (except for auth calls themselves).
+    if (res.status === 401 && typeof window !== "undefined" && !path.startsWith("/auth/")) {
+      const next = encodeURIComponent(window.location.pathname + window.location.search);
+      // Full reload on purpose: clears all client state after the session ended.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign(`/login?next=${next}`);
+    }
     throw new ApiError(res.status, body);
   }
 

@@ -80,7 +80,7 @@ Constraints that Prisma cannot express (rating `CHECK 0..100`, case-insensitive 
 
 Images never go through Postgres or the API body:
 
-1. Client asks the API for a presigned upload URL (`POST /api/v1/uploads/presign`, validates type + size, scopes the key to the user).
+1. Client asks the API for a presigned upload URL (`POST /api/v1/uploads/presign`, validates type + size (max 5 MB), scopes the key to the user).
 2. Client `PUT`s the file straight to the bucket.
 3. Client sends only the returned `imageKey` when creating/updating a category or item.
 4. Public URL = `STORAGE_PUBLIC_URL + "/" + imageKey`. Keys are unique per upload so objects are served with `Cache-Control: immutable`.

@@ -132,7 +132,7 @@ export class CategoriesService {
     const existing = await this.assertOwned(userId, categoryId);
     this.assertImageKeyOwned(userId, dto.imageKey);
 
-    const category = await this.prisma.category.update({
+    await this.prisma.category.update({
       where: { id: categoryId },
       data: {
         name: dto.name,

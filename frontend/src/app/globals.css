@@ -131,3 +131,16 @@
     @apply font-sans;
   }
 }
+:root {
+  --rating-high: oklch(0.72 0.19 150);
+  --rating-mid: oklch(0.8 0.17 85);
+  --rating-low: oklch(0.75 0.18 55);
+  --rating-bad: oklch(0.63 0.22 25);
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

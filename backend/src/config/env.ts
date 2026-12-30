@@ -22,7 +22,7 @@ export const envSchema = z.object({
   STORAGE_SECRET_KEY: z.string().min(1),
   STORAGE_FORCE_PATH_STYLE: booleanish.default(true),
   STORAGE_PUBLIC_URL: z.string().url(),
-  MAX_UPLOAD_BYTES: z.coerce.number().int().positive().default(3 * 1024 * 1024),
+  MAX_UPLOAD_BYTES: z.coerce.number().int().positive().default(5 * 1024 * 1024),
 });
 
 export type Env = z.infer<typeof envSchema>;
