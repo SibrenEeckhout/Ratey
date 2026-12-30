@@ -7,6 +7,13 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { StorageModule } from './storage/storage.module.js';
 import { HealthController } from './health/health.controller.js';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
+import { AuthModule } from './auth/auth.module.js';
+import { UsersModule } from './users/users.module.js';
+import { UploadsModule } from './uploads/uploads.module.js';
+import { CategoriesModule } from './categories/categories.module.js';
+import { ItemsModule } from './items/items.module.js';
+import { ReviewsModule } from './reviews/reviews.module.js';
+import { DashboardModule } from './dashboard/dashboard.module.js';
 
 @Module({
   imports: [
@@ -18,6 +25,13 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 120 }]),
     PrismaModule,
     StorageModule,
+    AuthModule,
+    UsersModule,
+    UploadsModule,
+    CategoriesModule,
+    ItemsModule,
+    ReviewsModule,
+    DashboardModule,
   ],
   controllers: [HealthController],
   providers: [
