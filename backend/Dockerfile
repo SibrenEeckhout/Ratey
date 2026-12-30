@@ -24,13 +24,13 @@ RUN npm run generate -w db && npm run build -w backend \
 # ---- runtime ----
 FROM base AS runtime
 ENV NODE_ENV=production PORT=3001
-RUN groupadd -r ratey && useradd -r -g ratey -d /app ratey
+RUN groupadd -g 10002 ratey && useradd -u 10002 -g ratey -d /app -M -s /usr/sbin/nologin ratey
 COPY --from=build --chown=ratey:ratey /app/node_modules ./node_modules
 COPY --from=build --chown=ratey:ratey /app/package.json ./package.json
 COPY --from=build --chown=ratey:ratey /app/db ./db
 COPY --from=build --chown=ratey:ratey /app/backend/package.json ./backend/package.json
 COPY --from=build --chown=ratey:ratey /app/backend/dist ./backend/dist
-USER ratey
+USER 10002
 EXPOSE 3001
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
   CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"

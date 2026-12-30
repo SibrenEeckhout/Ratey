@@ -44,21 +44,12 @@ export class UsersService {
       throw new BadRequestException('Nothing to update');
     }
 
-    const clash = await this.prisma.user.findFirst({
-      where: {
-        id: { not: userId },
-        OR: [
-          ...(dto.email ? [{ email: { equals: dto.email, mode: 'insensitive' as const } }] : []),
-          ...(dto.username
-            ? [{ username: { equals: dto.username, mode: 'insensitive' as const } }]
-            : []),
-        ],
-      },
-      select: { email: true, username: true },
-    });
-    if (clash) {
-      const field = dto.email && clash.email.toLowerCase() === dto.email ? 'email' : 'username';
-      throw new ConflictException(`This ${field} is already taken`);
+    if (dto.email) {
+      const clash = await this.prisma.user.findFirst({
+        where: { id: { not: userId }, email: { equals: dto.email, mode: 'insensitive' } },
+        select: { id: true },
+      });
+      if (clash) throw new ConflictException('This email is already registered');
     }
 
     return this.prisma.user.update({

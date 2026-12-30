@@ -61,37 +61,39 @@ describe('Ratey API (e2e)', () => {
       aliceCookie = cookieOf(res);
     });
 
-    it('prevents duplicate email/username (case-insensitive)', async () => {
+    it('prevents duplicate email (case-insensitive) but allows duplicate usernames', async () => {
       await http()
         .post('/api/v1/auth/register')
         .send({ ...alice, email: alice.email.toUpperCase() })
         .expect(409);
-      await http()
+      const twin = await http()
         .post('/api/v1/auth/register')
-        .send({ ...alice, username: alice.username.toUpperCase(), email: `x-${alice.email}` })
-        .expect(409);
+        .send({ ...alice, email: `twin-${alice.email}` })
+        .expect(201);
+      expect(twin.body.user.username).toBe(alice.username);
+      await prisma.user.delete({ where: { id: twin.body.user.id } });
     });
 
-    it('logs in with email or username', async () => {
+    it('logs in with email', async () => {
       const byEmail = await http()
         .post('/api/v1/auth/login')
-        .send({ identifier: alice.email, password: alice.password })
+        .send({ email: alice.email, password: alice.password })
         .expect(200);
       expect(byEmail.body.user.username).toBe(alice.username);
       await http()
         .post('/api/v1/auth/login')
-        .send({ identifier: alice.username, password: alice.password })
+        .send({ email: alice.email.toUpperCase(), password: alice.password })
         .expect(200);
     });
 
     it('rejects wrong credentials', async () => {
       await http()
         .post('/api/v1/auth/login')
-        .send({ identifier: alice.email, password: 'wrong-password' })
+        .send({ email: alice.email, password: 'wrong-password' })
         .expect(401);
       await http()
         .post('/api/v1/auth/login')
-        .send({ identifier: 'nobody@test.dev', password: 'whatever1' })
+        .send({ email: 'nobody@test.dev', password: 'whatever1' })
         .expect(401);
     });
 
@@ -349,7 +351,7 @@ describe('Ratey API (e2e)', () => {
         .expect(204);
       await http()
         .post('/api/v1/auth/login')
-        .send({ identifier: alice.email, password: 'NewPassword123!' })
+        .send({ email: alice.email, password: 'NewPassword123!' })
         .expect(200);
       alice.password = 'NewPassword123!';
     });

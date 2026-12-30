@@ -17,8 +17,8 @@ export function useLogin() {
   const qc = useQueryClient();
   const router = useRouter();
   return useMutation({
-    mutationFn: ({ identifier, password }: { identifier: string; password: string }) =>
-      authService.login(identifier, password),
+    mutationFn: ({ email, password }: { email: string; password: string }) =>
+      authService.login(email, password),
     onSuccess: (user) => {
       qc.setQueryData(queryKeys.auth, user);
       router.refresh();

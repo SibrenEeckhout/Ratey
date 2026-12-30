@@ -11,7 +11,7 @@ export const emailSchema = z.string().trim().email("Enter a valid email address"
 export const passwordSchema = z.string().min(8, "At least 8 characters").max(128);
 
 export const loginSchema = z.object({
-  identifier: z.string().trim().min(1, "Enter your email or username"),
+  email: z.string().trim().min(1, "Enter your email").email("Enter a valid email address"),
   password: z.string().min(1, "Enter your password"),
 });
 export type LoginValues = z.infer<typeof loginSchema>;

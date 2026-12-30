@@ -100,7 +100,7 @@ export function SettingsView() {
             </div>
 
             <div className="grid gap-4 md:grid-cols-2 md:items-start">
-              <Card title="Profile" description="Your public-facing name and login email.">
+              <Card title="Profile" description="Your display name and login email.">
                 <ProfileForm profile={profile} />
               </Card>
               <Card title="Password" description="Use a long, unique password.">

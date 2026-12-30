@@ -27,11 +27,11 @@ RUN npm run build -w frontend
 
 FROM base AS runtime
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
-RUN groupadd -r ratey && useradd -r -g ratey -d /app ratey
+RUN groupadd -g 10002 ratey && useradd -u 10002 -g ratey -d /app -M -s /usr/sbin/nologin ratey
 COPY --from=build --chown=ratey:ratey /app/frontend/.next/standalone ./
 COPY --from=build --chown=ratey:ratey /app/frontend/.next/static ./frontend/.next/static
 COPY --from=build --chown=ratey:ratey /app/frontend/public ./frontend/public
-USER ratey
+USER 10002
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
   CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/manifest.webmanifest').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"

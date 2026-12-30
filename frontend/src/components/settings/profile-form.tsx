@@ -30,7 +30,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
       toast.success("Profile updated");
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
-        setError(/username/i.test(e.message) ? "username" : "email", { message: e.message });
+        setError("email", { message: e.message });
       } else toast.error((e as Error).message);
     }
   });

@@ -27,8 +27,7 @@ export function RegisterForm() {
       router.replace("/dashboard");
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
-        const field = /username/i.test(e.message) ? "username" : "email";
-        setError(field, { message: e.message });
+        setError("email", { message: e.message });
       } else {
         toast.error((e as Error).message);
       }

@@ -23,18 +23,10 @@ export class AuthService {
 
   async register(dto: RegisterDto): Promise<AuthResult> {
     const existing = await this.prisma.user.findFirst({
-      where: {
-        OR: [
-          { email: { equals: dto.email, mode: 'insensitive' } },
-          { username: { equals: dto.username, mode: 'insensitive' } },
-        ],
-      },
-      select: { email: true, username: true },
+      where: { email: { equals: dto.email, mode: 'insensitive' } },
+      select: { id: true },
     });
-    if (existing) {
-      const field = existing.email.toLowerCase() === dto.email ? 'email' : 'username';
-      throw new ConflictException(`This ${field} is already taken`);
-    }
+    if (existing) throw new ConflictException('This email is already registered');
 
     const passwordHash = await this.hashPassword(dto.password);
     const user = await this.prisma.user.create({
@@ -45,13 +37,9 @@ export class AuthService {
   }
 
   async login(dto: LoginDto): Promise<AuthResult> {
+    // Usernames are not unique, so login is by email only.
     const user = await this.prisma.user.findFirst({
-      where: {
-        OR: [
-          { email: { equals: dto.identifier, mode: 'insensitive' } },
-          { username: { equals: dto.identifier, mode: 'insensitive' } },
-        ],
-      },
+      where: { email: { equals: dto.email, mode: 'insensitive' } },
       select: { id: true, email: true, username: true, passwordHash: true },
     });
 
@@ -75,10 +63,12 @@ export class AuthService {
   }
 
   cookieOptions() {
-    const isProd = this.config.get('NODE_ENV') === 'production';
+    // Secure cookies are only accepted over HTTPS; derive it from the public URL so
+    // LAN/http deployments keep working.
+    const secure = this.config.get('FRONTEND_URL').startsWith('https://');
     return {
       httpOnly: true,
-      secure: isProd,
+      secure,
       sameSite: 'lax' as const,
       path: '/',
       maxAge: this.expiresInMs(),

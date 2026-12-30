@@ -19,7 +19,7 @@ export function LoginForm() {
   const login = useLogin();
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { identifier: "", password: "" },
+    defaultValues: { email: "", password: "" },
   });
 
   const onSubmit = handleSubmit(async (values) => {
@@ -36,8 +36,8 @@ export function LoginForm() {
 
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
-      <FormField id="identifier" label="Email or username" error={errors.identifier?.message}>
-        <Input id="identifier" autoComplete="username" autoFocus aria-invalid={!!errors.identifier} {...register("identifier")} />
+      <FormField id="email" label="Email" error={errors.email?.message}>
+        <Input id="email" type="email" autoComplete="email" autoFocus aria-invalid={!!errors.email} {...register("email")} />
       </FormField>
       <FormField id="password" label="Password" error={errors.password?.message}>
         <Input id="password" type="password" autoComplete="current-password" aria-invalid={!!errors.password} {...register("password")} />
