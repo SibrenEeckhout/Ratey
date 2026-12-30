@@ -55,9 +55,11 @@ async function request<T>(method: Method, path: string, opts: RequestOptions = {
     } catch {
       // non-JSON error response
     }
-    // Session expired or revoked: send the user back to login (except for auth calls themselves).
+    // Session expired or revoked (e.g. account deleted while a cookie is still present):
+    // clear the stale cookie first, otherwise the route guard bounces /login back to the app.
     if (res.status === 401 && typeof window !== "undefined" && !path.startsWith("/auth/")) {
       const next = encodeURIComponent(window.location.pathname + window.location.search);
+      await fetch(`${env.apiUrl}/auth/logout`, { method: "POST", credentials: "include" }).catch(() => undefined);
       // Full reload on purpose: clears all client state after the session ended.
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign(`/login?next=${next}`);
