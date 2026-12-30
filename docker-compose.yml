@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: ratey-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ratey
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: ratey
+    ports:
+      - "5432:5432"
+    volumes:
+      - ratey_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ratey -d ratey"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # S3-compatible object storage for images (drop-in MinIO replacement, Apache 2.0).
+  # In production swap for Cloudflare R2 / AWS S3 via the STORAGE_* env vars.
+  # The backend creates the bucket + public-read policy on startup.
+  storage:
+    image: rustfs/rustfs:latest
+    container_name: ratey-storage
+    restart: unless-stopped
+    command: ["/data"]
+    environment:
+      RUSTFS_ACCESS_KEY: ratey
+      RUSTFS_SECRET_KEY: ratey-secret
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_OBS_LOGGER_LEVEL: error
+    ports:
+      - "9000:9000" # S3 API
+      - "9001:9001" # Web console (login: ratey / ratey-secret)
+    volumes:
+      - ratey_storage_data:/data
+
+volumes:
+  ratey_pg_data:
+  ratey_storage_data:
